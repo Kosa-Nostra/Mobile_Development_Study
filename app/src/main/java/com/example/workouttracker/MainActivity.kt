@@ -4,7 +4,9 @@ import android.content.Intent // Чтобы работал переход меж
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.* // Для Column, Spacer и отступов
 import androidx.compose.material3.* // Для Button и Text
 import androidx.compose.runtime.*
@@ -12,66 +14,81 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment // Чтобы центрировать кнопку
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.workouttracker.ui.theme.WorkoutTrackerTheme
 class MainActivity : ComponentActivity() {
-    // Тег, по которому мы будем фильтровать логи в Logcat
+    // Тег Logcat
     private val TAG = "WorkoutLifecycle"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Логируем вызов метода onCreate
         Log.d(TAG, "MainActivity: onCreate called")
 
         setContent {
             WorkoutTrackerTheme {
-                //сохранит текст при повороте экрана
-                var workoutInput by rememberSaveable { mutableStateOf("") }
-                var setsInput by rememberSaveable { mutableStateOf("") }
+                // Текущие данные тренировки (по умолчанию)
+                var workoutName by rememberSaveable { mutableStateOf("Отжимания") }
+                var setsCount by rememberSaveable { mutableStateOf("3") }
 
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                // Получаем контекст (нужен для интентов)
+                val context = LocalContext.current
+
+                //механизм обратной передачи данных
+                //создаем "Лаунчер", который ждет RESULT_OK от второго экрана
+                val editWorkoutLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.StartActivityForResult()
+                ) { result ->
+                    if (result.resultCode == android.app.Activity.RESULT_OK) {
+                        // Если всё ок, достаем обновленные данные и меняем переменные
+                        val data = result.data
+                        data?.getStringExtra("updated_workout")?.let { workoutName = it }
+                        data?.getStringExtra("updated_sets")?.let { setsCount = it }
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
                 ) {
-                    // Поле ввода
-                    OutlinedTextField(
-                        value = workoutInput,
-                        onValueChange = { workoutInput = it },
-                        label = { Text("Название упражнения") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.Black,      //когда печатаешь
-                        unfocusedTextColor = Color.Black,   // когда поле не активно
-                        focusedBorderColor = Color.Black,   // Цвет рамки при нажатии
-                        unfocusedBorderColor = Color.Gray,  // Цвет рамки в обычном состоянии
-                        focusedLabelColor = Color.Black     // Цвет надписи сверху при нажатии
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = "Моя тренировка", style = MaterialTheme.typography.headlineMedium)
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    )
-                    OutlinedTextField(
-                        value = setsInput,
-                        onValueChange = { setsInput = it },
-                        label = { Text("Количество подходов") },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.Black,
-                            unfocusedTextColor = Color.Black,
-                            focusedBorderColor = Color.Black,
-                            unfocusedBorderColor = Color.Gray,
-                            focusedLabelColor = Color.Black
-                    )
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
+                        // Показываем текущие данные
+                        Text(text = "Упражнение: $workoutName", style = MaterialTheme.typography.bodyLarge)
+                        Text(text = "Подходов: $setsCount", style = MaterialTheme.typography.bodyLarge)
 
-                    Button(onClick = {
-                        val intent = Intent(this@MainActivity, SecondActivity::class.java)
+                        Spacer(modifier = Modifier.height(32.dp))
+                        //явный интент
+                        Button(onClick = {
+                            val intent = Intent(context, SecondActivity::class.java).apply {
+                                putExtra("current_workout", workoutName)
+                                putExtra("current_sets", setsCount)
+                            }
+                            // Запускаем через Лаунчер
+                            editWorkoutLauncher.launch(intent)
+                        }) {
+                            Text("Редактировать")
+                        }
 
-                        intent.putExtra("user_input", workoutInput)
-                        intent.putExtra("sets_count", setsInput)
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                        startActivity(intent)
-                    }) {
-                        Text("Начать тренировку")
+                        // 3. Кнопка для отправки(неявный)
+                        Button(onClick = {
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, "Я делаю $workoutName, количество подходов: $setsCount!")
+                            }
+                            val shareIntent = Intent.createChooser(sendIntent, "Поделиться")
+                            context.startActivity(shareIntent)
+                        }) {
+                            Text("Поделиться с друзьями")
+                        }
                     }
                 }
             }
