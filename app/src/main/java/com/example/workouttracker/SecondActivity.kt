@@ -38,7 +38,7 @@ class SecondActivity : ComponentActivity() {
                         text = receivedWorkout,
                         style = MaterialTheme.typography.headlineMedium
                     )
-                    Text(text = "Нужно сделать подходов: $receivedSets")
+                    Text(text = "Нужно выполнить подходов: $receivedSets")
 
                     Button(onClick = { finish() }) { //просто закрывает текущий экран
                         Text("Закончить")

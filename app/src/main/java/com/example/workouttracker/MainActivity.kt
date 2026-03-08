@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
                         unfocusedTextColor = Color.Black,   // когда поле не активно
                         focusedBorderColor = Color.Black,   // Цвет рамки при нажатии
                         unfocusedBorderColor = Color.Gray,  // Цвет рамки в обычном состоянии
-                        focusedLabelColor = Color.Black     // Цвет надписи сверху при нажатии
+                        focusedLabelColor = Color.DarkGray     // Цвет надписи сверху при нажатии
                     )
 
                     )
