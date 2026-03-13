@@ -1,4 +1,10 @@
 <resources>
     <string name="app_name">WorkoutTracker</string>
-    <string name="title_activity_second">SecondActivity</string>
+    <string name="workout_title">My Workout</string>
+    <string name="btn_edit">Edit</string>
+    <string name="btn_share">Share with friends</string>
+    <string name="edit_title">Edit Workout</string>
+    <string name="hint_workout_name">Workout Name</string>
+    <string name="hint_sets">Number of Sets</string>
+    <string name="btn_save">Save Changes</string>
 </resources>

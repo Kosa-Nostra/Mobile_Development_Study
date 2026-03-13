@@ -14,7 +14,7 @@
         <activity
             android:name=".SecondActivity"
             android:exported="false"
-            android:label="@string/title_activity_second"
+            android:label="@string/edit_title"
             android:theme="@style/Theme.WorkoutTracker" />
         <activity
             android:name=".MainActivity"
