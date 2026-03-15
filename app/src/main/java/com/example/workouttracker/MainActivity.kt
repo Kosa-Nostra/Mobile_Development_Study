@@ -1,11 +1,13 @@
-package com.example.workouttracker // Убедись, что тут твой пакет!
+package com.example.workouttracker
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,11 +23,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            WorkoutTrackerTheme {
+            val context = LocalContext.current
+            val sharedPref = context.getSharedPreferences("AppSettings", Context.MODE_PRIVATE)
+            val systemTheme = isSystemInDarkTheme() // Узнаем, какая тема стоит в телефоне по умолчанию
+
+            // Создаем переменную состояния темы
+            var isDarkTheme by remember {
+                mutableStateOf(sharedPref.getBoolean("dark_theme", systemTheme))
+            }
+
+            // Передаем нашу переменную прямо в приложение
+            WorkoutTrackerTheme(darkTheme = isDarkTheme) {
+
                 var workoutName by rememberSaveable { mutableStateOf("Отжимания") }
                 var setsCount by rememberSaveable { mutableStateOf("3") }
-
-                val context = LocalContext.current
 
                 val editWorkoutLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartActivityForResult()
@@ -46,7 +57,23 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // 1 ЛОКАЛИЗАЦИЯ: Берем заголовок из strings
+                        // 2. ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 24.dp)
+                        ) {
+                            Text(text = stringResource(id = R.string.dark_mode), style = MaterialTheme.typography.titleMedium)
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Switch(
+                                checked = isDarkTheme,
+                                onCheckedChange = { isChecked ->
+                                    isDarkTheme = isChecked // Меняем тему
+                                    // Сохраняем выбор
+                                    sharedPref.edit().putBoolean("dark_theme", isChecked).apply()
+                                }
+                            )
+                        }
+
                         Text(
                             text = stringResource(id = R.string.workout_title),
                             style = MaterialTheme.typography.headlineMedium
@@ -65,7 +92,6 @@ class MainActivity : ComponentActivity() {
                             }
                             editWorkoutLauncher.launch(intent)
                         }) {
-                            // 2 ЛОКАЛИЗАЦИЯ: Берем текст кнопки редактирования
                             Text(stringResource(id = R.string.btn_edit))
                         }
 
@@ -79,7 +105,6 @@ class MainActivity : ComponentActivity() {
                             val shareIntent = Intent.createChooser(sendIntent, "Поделиться")
                             context.startActivity(shareIntent)
                         }) {
-                            // 3 ЛОКАЛИЗАЦИЯ: Берем текст кнопки "Поделиться"
                             Text(stringResource(id = R.string.btn_share))
                         }
                     }

@@ -1,16 +1,19 @@
-package com.example.workouttracker // Не забудь проверить свой пакет!
+package com.example.workouttracker
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.workouttracker.ui.theme.WorkoutTrackerTheme
@@ -23,7 +26,12 @@ class SecondActivity : ComponentActivity() {
         val currentSets = intent.getStringExtra("current_sets") ?: ""
 
         setContent {
-            WorkoutTrackerTheme {
+            val context = LocalContext.current
+            val sharedPref = context.getSharedPreferences("AppSettings", Context.MODE_PRIVATE)
+            val isDarkTheme = sharedPref.getBoolean("dark_theme", isSystemInDarkTheme())
+
+            // Передаем прочитанную тему экрану
+            WorkoutTrackerTheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -36,14 +44,12 @@ class SecondActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // 1. ЛОКАЛИЗАЦИЯ: Заголовок экрана
                         Text(
                             text = stringResource(id = R.string.edit_title),
                             style = MaterialTheme.typography.headlineMedium
                         )
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // 2. ЛОКАЛИЗАЦИЯ: Подсказки для полей ввода
                         OutlinedTextField(
                             value = editWorkout,
                             onValueChange = { editWorkout = it },
@@ -68,7 +74,6 @@ class SecondActivity : ComponentActivity() {
                             setResult(Activity.RESULT_OK, resultIntent)
                             finish()
                         }) {
-                            // 3. ЛОКАЛИЗАЦИЯ: Текст кнопки сохранения
                             Text(stringResource(id = R.string.btn_save))
                         }
                     }

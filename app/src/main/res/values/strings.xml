@@ -7,4 +7,5 @@
     <string name="hint_workout_name">Workout Name</string>
     <string name="hint_sets">Number of Sets</string>
     <string name="btn_save">Save Changes</string>
+    <string name="dark_mode">Dark Theme</string>
 </resources>
