@@ -1,8 +1,11 @@
 package com.example.workouttracker
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.os.Bundle
+import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,19 +23,42 @@ import androidx.compose.ui.unit.dp
 import com.example.workouttracker.ui.theme.WorkoutTrackerTheme
 
 class MainActivity : ComponentActivity() {
+
+    //BOUND SERVICE
+    private var isBound by mutableStateOf(false)
+    private var timerService: WorkoutTimerService? = null
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(className: ComponentName, service: IBinder) {
+            val binder = service as WorkoutTimerService.LocalBinder
+            timerService = binder.getService()
+            isBound = true
+        }
+
+        override fun onServiceDisconnected(arg0: ComponentName) {
+            isBound = false
+            timerService = null
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             val context = LocalContext.current
-            val sharedPref = context.getSharedPreferences("AppSettings", Context.MODE_PRIVATE)
-            val systemTheme = isSystemInDarkTheme() // Узнаем, какая тема стоит в телефоне по умолчанию
-
-            // Создаем переменную состояния темы
-            var isDarkTheme by remember {
-                mutableStateOf(sharedPref.getBoolean("dark_theme", systemTheme))
+            //запрос разрешения
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                val permissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission()
+                ) { isGranted ->
+                }
+                LaunchedEffect(Unit) {
+                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
+            val sharedPref = context.getSharedPreferences("AppSettings", Context.MODE_PRIVATE)
+            val systemTheme = isSystemInDarkTheme()
+            var isDarkTheme by remember { mutableStateOf(sharedPref.getBoolean("dark_theme", systemTheme)) }
 
-            // Передаем нашу переменную прямо в приложение
             WorkoutTrackerTheme(darkTheme = isDarkTheme) {
 
                 var workoutName by rememberSaveable { mutableStateOf("Отжимания") }
@@ -42,11 +68,15 @@ class MainActivity : ComponentActivity() {
                     contract = ActivityResultContracts.StartActivityForResult()
                 ) { result ->
                     if (result.resultCode == android.app.Activity.RESULT_OK) {
-                        val data = result.data
-                        data?.getStringExtra("updated_workout")?.let { workoutName = it }
-                        data?.getStringExtra("updated_sets")?.let { setsCount = it }
+                        result.data?.getStringExtra("updated_workout")?.let { workoutName = it }
+                        result.data?.getStringExtra("updated_sets")?.let { setsCount = it }
                     }
                 }
+
+                val timeSeconds = if (isBound) timerService?.timeSeconds?.value ?: 0 else 0
+                val minutes = timeSeconds / 60
+                val seconds = timeSeconds % 60
+                val timeString = String.format("%02d:%02d", minutes, seconds)
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -57,7 +87,6 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // 2. ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(bottom = 24.dp)
@@ -67,23 +96,47 @@ class MainActivity : ComponentActivity() {
                             Switch(
                                 checked = isDarkTheme,
                                 onCheckedChange = { isChecked ->
-                                    isDarkTheme = isChecked // Меняем тему
-                                    // Сохраняем выбор
+                                    isDarkTheme = isChecked
                                     sharedPref.edit().putBoolean("dark_theme", isChecked).apply()
                                 }
                             )
                         }
 
-                        Text(
-                            text = stringResource(id = R.string.workout_title),
-                            style = MaterialTheme.typography.headlineMedium
-                        )
+                        Text(text = "Время тренировки", style = MaterialTheme.typography.titleLarge)
+                        Text(text = timeString, style = MaterialTheme.typography.displayLarge)
+
                         Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Button(onClick = {
+                                val intent = Intent(context, WorkoutTimerService::class.java)
+                                context.startService(intent)
+                                context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+                            }) {
+                                Text("Старт")
+                            }
+
+                            Button(
+                                onClick = {
+                                    if (isBound) {
+                                        context.unbindService(connection)
+                                        isBound = false
+                                    }
+                                    val intent = Intent(context, WorkoutTimerService::class.java)
+                                    context.stopService(intent)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                            ) {
+                                Text("Стоп")
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(32.dp))
 
                         Text(text = "Упражнение: $workoutName", style = MaterialTheme.typography.bodyLarge)
                         Text(text = "Подходов: $setsCount", style = MaterialTheme.typography.bodyLarge)
 
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         Button(onClick = {
                             val intent = Intent(context, SecondActivity::class.java).apply {
@@ -94,22 +147,17 @@ class MainActivity : ComponentActivity() {
                         }) {
                             Text(stringResource(id = R.string.btn_edit))
                         }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Button(onClick = {
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "Я делаю $workoutName, количество подходов: $setsCount! Погнали со мной!")
-                            }
-                            val shareIntent = Intent.createChooser(sendIntent, "Поделиться")
-                            context.startActivity(shareIntent)
-                        }) {
-                            Text(stringResource(id = R.string.btn_share))
-                        }
                     }
                 }
             }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isBound) {
+            unbindService(connection)
+            isBound = false
         }
     }
 }
