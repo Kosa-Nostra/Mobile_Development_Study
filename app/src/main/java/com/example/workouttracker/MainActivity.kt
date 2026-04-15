@@ -63,6 +63,13 @@ class MainActivity : ComponentActivity() {
 
                 var workoutName by rememberSaveable { mutableStateOf("Отжимания") }
                 var setsCount by rememberSaveable { mutableStateOf("3") }
+                var quote by remember { mutableStateOf("Загрузка цитаты...") }
+
+                LaunchedEffect(Unit) {
+                    NetworkManager().fetchQuote { fetchedQuote ->
+                        quote = fetchedQuote
+                    }
+                }
 
                 val editWorkoutLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartActivityForResult()
@@ -87,6 +94,17 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                        ) {
+                            Text(
+                                text = quote,
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(bottom = 24.dp)
