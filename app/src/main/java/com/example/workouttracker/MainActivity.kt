@@ -1,5 +1,6 @@
 package com.example.workouttracker
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,11 +66,20 @@ class MainActivity : ComponentActivity() {
 
                 var workoutName by rememberSaveable { mutableStateOf("Отжимания") }
                 var setsCount by rememberSaveable { mutableStateOf("3") }
-                var quote by remember { mutableStateOf("Загрузка цитаты...") }
+                
+                var exercises by remember { mutableStateOf<List<Exercise>>(emptyList()) }
+                var isLoading by remember { mutableStateOf(true) }
+                var errorMessage by remember { mutableStateOf<String?>(null) }
 
                 LaunchedEffect(Unit) {
-                    NetworkManager().fetchQuote { fetchedQuote ->
-                        quote = fetchedQuote
+                    try {
+                        val response = RetrofitClient.apiService.getExercises()
+                        exercises = response.quotes
+                        errorMessage = null
+                    } catch (e: Exception) {
+                        errorMessage = "Error: ${e.localizedMessage}"
+                    } finally {
+                        isLoading = false
                     }
                 }
 
@@ -91,23 +103,62 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
-                        verticalArrangement = Arrangement.Center,
+                        verticalArrangement = Arrangement.Top,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                        ) {
-                            Text(
-                                text = quote,
-                                modifier = Modifier.padding(16.dp),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                        Text(
+                            text = "Список цитат",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            if (isLoading) {
+                                Column(
+                                    modifier = Modifier.align(Alignment.Center),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    CircularProgressIndicator()
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("Loading...")
+                                }
+                            } else if (errorMessage != null) {
+                                Text(
+                                    text = errorMessage!!,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            } else if (exercises.isEmpty()) {
+                                Text(
+                                    text = "No quotes found.",
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(exercises) { exercise ->
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                        ) {
+                                            ListItem(
+                                                headlineContent = { Text(exercise.quote) },
+                                                supportingContent = { Text("Автор: ${exercise.author}") },
+                                                leadingContent = { Text("#${exercise.id}") }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
+
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 24.dp)
+                            modifier = Modifier.padding(bottom = 16.dp)
                         ) {
                             Text(text = stringResource(id = R.string.dark_mode), style = MaterialTheme.typography.titleMedium)
                             Spacer(modifier = Modifier.width(16.dp))
@@ -149,7 +200,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         Text(text = "Упражнение: $workoutName", style = MaterialTheme.typography.bodyLarge)
                         Text(text = "Подходов: $setsCount", style = MaterialTheme.typography.bodyLarge)
@@ -162,6 +213,7 @@ class MainActivity : ComponentActivity() {
                                 putExtra("current_sets", setsCount)
                             }
                             editWorkoutLauncher.launch(intent)
+                            (context as? Activity)?.overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
                         }) {
                             Text(stringResource(id = R.string.btn_edit))
                         }

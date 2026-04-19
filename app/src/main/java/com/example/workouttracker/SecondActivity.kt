@@ -73,6 +73,7 @@ class SecondActivity : ComponentActivity() {
                             }
                             setResult(Activity.RESULT_OK, resultIntent)
                             finish()
+                            overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
                         }) {
                             Text(stringResource(id = R.string.btn_save))
                         }
@@ -80,5 +81,10 @@ class SecondActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun finish() {
+        super.finish()
+        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
     }
 }
