@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
 
                 var workoutName by rememberSaveable { mutableStateOf("Отжимания") }
                 var setsCount by rememberSaveable { mutableStateOf("3") }
-                var quote by remember { mutableStateOf("Загрузка цитаты...") }
+                var quote by remember { mutableStateOf("Загрузка цитаты.") }
 
                 LaunchedEffect(Unit) {
                     NetworkManager().fetchQuote { fetchedQuote ->
