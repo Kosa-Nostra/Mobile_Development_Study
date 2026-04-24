@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Трекер Тренировок</string>
+    <string name="workout_title">Моя тренировка</string>
+    <string name="btn_edit">Редактировать</string>
+    <string name="btn_share">Поделиться с друзьями</string>
+    <string name="edit_title">Редактирование</string>
+    <string name="hint_workout_name">Название упражнения</string>
+    <string name="hint_sets">Количество подходов</string>
+    <string name="btn_save">Сохранить изменения</string>
+</resources>
